@@ -1,0 +1,7 @@
+{
+  "name": "Grami - Móveis e Imóveis em Gravatá-PE",
+  "description": "Marketplace B2C e autoridade premium em Gravatá-PE. Conectando o Polo Moveleiro e as melhores imobiliárias ao consumidor final com curadoria exclusiva.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}

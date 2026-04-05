@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "Refugio": {
+      "title": "Refúgio",
+      "description": "Focado no espaço físico e localização em Gravatá.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tipo": { "type": "string", "enum": ["Residencial", "Rural", "Comercial"] },
+        "subtipo": { "type": "string", "enum": ["Chalé", "Bangalô", "Casa de Vila", "Terreno"] },
+        "localidade_id": { "type": "string", "description": "FK para o contexto location" },
+        "detalhes_tecnicos": {
+          "type": "object",
+          "properties": {
+            "metragem": { "type": "number" },
+            "escritura": { "type": "boolean" },
+            "quartos": { "type": "number" },
+            "suites": { "type": "number" },
+            "banheiros": { "type": "number" }
+          }
+        },
+        "status_curadoria": { "type": "string", "enum": ["Aprovado", "Pendente"] },
+        "preco": { "type": "number" },
+        "descricao": { "type": "string" },
+        "imagens": { "type": "array", "items": { "type": "string" } },
+        "vendor_id": { "type": "string", "description": "FK para o contexto marketplace" }
+      },
+      "required": ["id", "tipo", "subtipo", "localidade_id", "status_curadoria", "preco"]
+    },
+    "Ambientacao": {
+      "title": "Ambientação",
+      "description": "Tudo o que preenche o refúgio. Aqui a IA brilha ao sugerir categorias.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "categoria": { "type": "string", "enum": ["Mobilia", "Eletros", "Enxoval", "Decor", "Seguranca", "Outdoor"] },
+        "especificacoes": {
+          "type": "object",
+          "properties": {
+            "voltagem": { "type": "string" },
+            "material": { "type": "string" },
+            "estilo": { "type": "string" },
+            "gramatura": { "type": "string" }
+          }
+        },
+        "contexto_uso": { "type": "array", "items": { "type": "string", "enum": ["Inverno", "Serra", "Veraneio"] } },
+        "vendor_id": { "type": "string", "description": "FK para o contexto marketplace" },
+        "nome": { "type": "string" },
+        "preco": { "type": "number" },
+        "imagens": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "categoria", "vendor_id", "nome", "preco"]
+    },
+    "Parceiro": {
+      "title": "Parceiro (Vendor)",
+      "description": "A gestão de quem fornece e a conexão com o consumidor.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nome": { "type": "string" },
+        "autoridade": { "type": "string", "enum": ["Imobiliaria", "Corretor", "Lojista_Polo", "Artesao"] },
+        "selo_grami": { "type": "boolean" },
+        "plano_id": { "type": "string", "enum": ["Gratis_3d", "Express", "Hub_Sponsor_Ouro"] },
+        "contato": { "type": "string" },
+        "gatilhos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "termo": { "type": "string" },
+              "status": { "type": "string", "enum": ["aprovado", "pendente"] },
+              "cliques": { "type": "number" }
+            }
+          }
+        },
+        "contextosAtivos": { "type": "array", "items": { "type": "string" } },
+        "pitchCuradoria": { "type": "string" }
+      },
+      "required": ["id", "nome", "autoridade", "selo_grami", "plano_id"]
+    },
+    "MetricaPatrocinio": {
+      "title": "Métrica de Patrocínio",
+      "description": "Dados de performance para o Dashboard do Patrocinador.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sponsorId": { "type": "string" },
+        "tipoEvento": { "type": "string", "enum": ["visualizacao_ia", "clique_ponte", "impressao_busca"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "contexto": { "type": "string" }
+      },
+      "required": ["id", "sponsorId", "tipoEvento", "timestamp"]
+    },
+    "TrendGravata": {
+      "title": "Tendências Gravatá",
+      "description": "O que os moradores de Gravatá mais buscam.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ultimaAtualizacao": { "type": "string", "format": "date-time" },
+        "topTermos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "termo": { "type": "string" },
+              "volume": { "type": "number" },
+              "crescimento": { "type": "number" }
+            }
+          }
+        },
+        "sugestaoIA": { "type": "string" }
+      },
+      "required": ["id", "ultimaAtualizacao"]
+    },
+    "Ponte": {
+      "title": "Ponte (Lead)",
+      "description": "A conexão entre o consumidor e o parceiro.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "consumidor_id": { "type": "string" },
+        "parceiro_id": { "type": "string" },
+        "origem_refugio_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["Iniciada", "Concluida"] },
+        "data_criacao": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "consumidor_id", "parceiro_id", "status"]
+    },
+    "GeografiaLocal": {
+      "title": "Geografia Local",
+      "description": "O cérebro geográfico do App em Gravatá.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "bairro": { "type": "string" },
+        "caracteristica": { "type": "string" },
+        "clima_sugerido": { "type": "string" }
+      },
+      "required": ["id", "bairro"]
+    },
+    "User": {
+      "title": "Usuário",
+      "description": "Perfil do usuário do Grami.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "sponsor", "user"] },
+        "favorites": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "UserSubscription": {
+      "title": "Assinatura do Usuário",
+      "description": "Configuração de plano e créditos.",
+      "type": "object",
+      "properties": {
+        "plano_slug": { "type": "string" },
+        "periodicidade": {
+          "type": "object",
+          "properties": {
+            "inicio": { "type": "string", "format": "date-time" },
+            "fim": { "type": "string", "format": "date-time" }
+          }
+        },
+        "inventario": {
+          "type": "object",
+          "properties": {
+            "total_creditos": { "type": "number" },
+            "creditos_utilizados": { "type": "number" },
+            "saldo_atual": { "type": "number" }
+          }
+        },
+        "permissoes": {
+          "type": "object",
+          "properties": {
+            "prazo_anuncio_dias": { "type": "number" },
+            "max_fotos_por_anuncio": { "type": "number" },
+            "has_whatsapp_bridge": { "type": "boolean" },
+            "ai_priority_level": { "type": "number" },
+            "has_trends_access": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/refugios/{refugioId}": {
+      "schema": "Refugio",
+      "description": "Contexto: housing (Refúgios)"
+    },
+    "/ambientacoes/{ambientacaoId}": {
+      "schema": "Ambientacao",
+      "description": "Contexto: living (Ambientação)"
+    },
+    "/parceiros/{parceiroId}": {
+      "schema": "Parceiro",
+      "description": "Contexto: marketplace (Parceiros)"
+    },
+    "/metricas_patrocinio/{metricaId}": {
+      "schema": "MetricaPatrocinio",
+      "description": "Métricas de performance para patrocinadores."
+    },
+    "/trends_gravata/{trendId}": {
+      "schema": "TrendGravata",
+      "description": "Tendências globais de busca em Gravatá."
+    },
+    "/pontes/{ponteId}": {
+      "schema": "Ponte",
+      "description": "Contexto: marketplace (Pontes/Leads)"
+    },
+    "/geografia_local/{localidadeId}": {
+      "schema": "GeografiaLocal",
+      "description": "Contexto: location (Inteligência de Gravatá)"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Dados de perfil e preferências dos usuários."
+    },
+    "/users/{userId}/config/subscription": {
+      "schema": "UserSubscription",
+      "description": "Configuração de assinatura e créditos do usuário."
+    }
+  }
+}

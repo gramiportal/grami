@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields: uid, name, email, photoURL, role (admin|sponsor|user)
+    //
+    // Collection: users/{userId}/config/subscription
+    // Document ID: subscription
+    // Fields: plano_slug, periodicidade (map), inventario (map), permissoes (map), saldo_anuncios (int)
+    //
+    // Collection: refugios
+    // Fields: id, tipo, subtipo, localidade_id, detalhes_tecnicos (map), status_curadoria, preco, descricao, imagens, vendor_id
+    //
+    // Collection: ambientacoes
+    // Fields: id, categoria, especificacoes (map), contexto_uso, vendor_id, nome, preco, imagens
+    //
+    // Collection: parceiros
+    // Fields: id, nome, autoridade, selo_grami, plano_id, contato, gatilhos (array), contextosAtivos, pitchCuradoria
+    //
+    // Collection: metricas_patrocinio
+    // Fields: id, sponsorId, tipoEvento, timestamp, contexto
+    //
+    // Collection: trends_gravata
+    // Fields: id, ultimaAtualizacao, topTermos (array), sugestaoIA
+    //
+    // Collection: pontes
+    // Fields: id, consumidor_id, parceiro_id, origem_refugio_id, status, data_criacao
+    //
+    // Collection: geografia_local
+    // Fields: id, bairro, caracteristica, clima_sugerido
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() &&
+        (request.auth.token.email == "gramiportal@gmail.com" || 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin");
+    }
+
+    function isSponsor() {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "sponsor";
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.uid is string && 
+             data.email is string && isValidEmail(data.email) &&
+             data.role in ['admin', 'sponsor', 'user'];
+    }
+
+    function isValidSubscription(data) {
+      return data.plano_slug is string &&
+             data.periodicidade is map &&
+             data.inventario is map &&
+             (data.saldo_anuncios is int || !('saldo_anuncios' in data));
+    }
+
+    function isValidMetrica(data) {
+      return data.sponsorId is string &&
+             data.tipoEvento in ['visualizacao_ia', 'clique_ponte', 'impressao_busca'] &&
+             data.timestamp is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Master Admin Bypass
+    match /{document=**} {
+      allow read, write: if isAuthenticated() && request.auth.token.email == "gramiportal@gmail.com";
+    }
+
+    // Users & Subscriptions
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      
+      match /config/subscription {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
+      }
+    }
+
+    // Catalog Collections - Public Read
+    match /refugios/{refugioId} {
+      allow read, list: if true;
+      allow write: if isAdmin() || (isSponsor() && request.resource.data.vendor_id == request.auth.uid);
+    }
+    
+    match /ambientacoes/{ambientacaoId} {
+      allow read, list: if true;
+      allow write: if isAdmin() || (isSponsor() && request.resource.data.vendor_id == request.auth.uid);
+    }
+
+    match /parceiros/{parceiroId} {
+      allow read, list: if true;
+      allow write: if isAdmin() || isOwner(parceiroId);
+    }
+
+    match /geografia_local/{localidadeId} {
+      allow read, list: if true;
+      allow write: if isAdmin();
+    }
+
+    // Metrics & Trends
+    match /metricas_patrocinio/{metricaId} {
+      allow read, list: if isAdmin() || (isAuthenticated() && resource.data.sponsorId == request.auth.uid);
+      allow create: if isAuthenticated() && isValidMetrica(request.resource.data) && (request.resource.data.sponsorId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    match /trends_gravata/{trendId} {
+      allow read, list: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /pontes/{ponteId} {
+      allow read: if isAdmin() || (isAuthenticated() && (resource.data.consumidor_id == request.auth.uid || resource.data.parceiro_id == request.auth.uid));
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.parceiro_id == request.auth.uid);
+    }
+
+    // Test Collection
+    match /test/{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
